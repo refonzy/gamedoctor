@@ -83,8 +83,9 @@ export function references(source) {
   const found=new Set();
   const attrs=/(?:src|href|poster)\s*=\s*["']([^"'<>\n]+)["']/gi;
   const calls=/(?:\b(?:load|loadAsync|fetch|importScripts|import|new\s+Audio)\s*\(\s*|\bfrom\s*|\bimport\s+|\burl\(\s*)["']([^"'\n]+)["']/g;
+  const cssUrls=/\burl\(\s*(?!var\(|data:)([^"'\s)]+)\s*\)/gi;
   const assets=/["']((?:\.{1,2}\/|\/|assets\/|models\/|textures\/|audio\/)[^"'\n<>]+)["']/g;
-  for(const re of [attrs,calls,assets])for(const match of source.matchAll(re))found.add(match[1]);
+  for(const re of [attrs,calls,cssUrls,assets])for(const match of source.matchAll(re))found.add(match[1]);
   return [...found];
 }
 function target(root, file, ref) {
