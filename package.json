@@ -1,0 +1,23 @@
+{
+  "name": "gamedoctor-web",
+  "version": "0.1.0",
+  "description": "Offline asset and performance diagnostics for browser games",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "bin": {
+    "gamedoctor": "./src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "scan": "node src/cli.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ]
+}

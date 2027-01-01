@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GameDoctor runtime demo</title>
+<style>body{margin:0;padding:30px;background:#0d1422;color:#e5efff;font:16px system-ui}main{max-width:850px;margin:auto}canvas,pre{background:#162138;border:1px solid #2b3a53;border-radius:12px;max-width:100%}canvas{width:100%;height:240px}button{padding:12px 20px;border:0;border-radius:8px;background:#61dbc2;color:#071718;font-weight:bold;cursor:pointer;margin:10px 8px 10px 0}button:disabled{opacity:.5;cursor:default}pre{padding:18px;white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<main><h1>GameDoctor — runtime demo</h1><p>Measures visible-tab frame cadence while an animated canvas is running. This is a probe demonstration, not a GPU benchmark.</p><canvas id="canvas" width="800" height="240"></canvas><div><label>Seconds <input id="duration" type="number" min="1" max="120" value="10"></label></div><button id="run">Measure</button><button id="download" disabled>Save JSON</button><pre id="result" aria-live="polite">Ready.</pre></main>
+<script type="module">
+import {measureGame,downloadMeasurement} from '../src/probe.mjs';
+const cv=document.querySelector('#canvas'),ctx=cv.getContext('2d'),output=document.querySelector('#result'),run=document.querySelector('#run'),save=document.querySelector('#download');
+let measurement;
+function draw(t){ctx.clearRect(0,0,cv.width,cv.height);for(let i=0;i<70;i++){const x=400+Math.sin(t/1800+i*.7)*300,y=120+Math.cos(t/1100+i*1.4)*85;ctx.fillStyle=i%2?'#50d9b0':'#80a8ff';ctx.beginPath();ctx.arc(x,y,3+i%7,0,Math.PI*2);ctx.fill()}requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+run.onclick=async()=>{run.disabled=true;save.disabled=true;output.textContent='Measuring…';try{measurement=await measureGame({seconds:Number(document.querySelector('#duration').value)});output.textContent=JSON.stringify(measurement,null,2);save.disabled=false}catch(e){output.textContent=e.message}finally{run.disabled=false}};
+save.onclick=()=>downloadMeasurement(measurement);
+</script></html>
