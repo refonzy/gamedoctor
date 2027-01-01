@@ -1,90 +1,87 @@
 # GameDoctor
 
-**Local diagnostics for Three.js and browser games.** Catch missing asset references, heavy models, huge textures and frame pacing issues before sharing a build.
+[![Tests](https://github.com/refonzy/gamedoctor/actions/workflows/test.yml/badge.svg)](https://github.com/refonzy/gamedoctor/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/refonzy/gamedoctor)](https://github.com/refonzy/gamedoctor/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-GameDoctor is an early, dependency-free Node.js tool. Everything runs locally. No account, API key, telemetry or upload is needed. It reports findings and suggested actions rather than modifying your assets.
+A small tool for inspecting Three.js and WebGL game projects before you ship them. Find missing asset paths, expensive geometry and oversized textures without uploading your project.
 
-## Quick start
+**[Open the browser demo →](https://refonzy.github.io/gamedoctor/)** · [Download v0.1.0](https://github.com/refonzy/gamedoctor/releases/latest) · [Issues](https://github.com/refonzy/gamedoctor/issues)
 
-![Annotated three-step GameDoctor quickstart](docs/quickstart.svg)
+## Try it
 
-1. Run the scanner on your game folder.
-2. Open the generated HTML report.
-3. Review flagged paths, geometry and texture budgets; add the optional runtime probe for real frame timing.
+The browser version is the quickest way to get started. Select **Try example** to see a report on synthetic test assets, or select your own game folder. Files remain in your browser; GameDoctor doesn't run the game's source code. The browser audit is static and does not measure FPS.
 
+For the command-line version, use Node.js 18 or later. No npm dependencies are required.
 
-Requires Node.js 18 or later. Download the source, unzip, then open a terminal in the GameDoctor folder.
-
-```bash
-node src/cli.mjs "/path/to/your/game" --out ./gamedoctor-report
+```sh
+git clone https://github.com/refonzy/gamedoctor.git
+cd gamedoctor
+node src/cli.mjs examples/audit-fixture --out ./gamedoctor-report
 ```
 
-Open `gamedoctor-report/report.html` in a browser. The JSON file is useful for automation. Run `node src/cli.mjs --help` to see the options.
+Open `gamedoctor-report/report.html`. The example intentionally flags two issues: an unresolved image path and a texture wider than 4096 pixels. Replace `examples/audit-fixture` with your own project folder to audit it.
 
-Example budgets (change these for your game):
-
-```bash
-node src/cli.mjs ./my-game --model-mb 8 --texture-mb 3 --texture-side 2048 --triangles 100000 --out ./gamedoctor-report
-```
-
-CI checks: add `--fail-on error` or `--fail-on warning`. Exit status 2 indicates matching findings, 1 means the command failed and 0 means it completed without matching findings.
+![Annotated quickstart using the included test project](docs/quickstart.svg)
 
 ## What it checks
 
-- Potentially missing literal asset and script paths; capitalization mismatches.
-- glTF/GLB 2.0 JSON inspection, external resources and stored triangle estimates.
-- Largest models, images, audio and code files.
-- PNG/JPEG/WebP image-header dimensions and approximate RGBA8 texture size.
-- Configurable thresholds, offline HTML and JSON reports.
-- Optional runtime probe: average FPS, median/P95/P99 frame interval, long frames, optional JS heap, sampled Three.js renderer counters.
+| Check | Output |
+| --- | --- |
+| Local asset and script references | Possible missing paths and filename case mismatches |
+| glTF / GLB 2.0 | External resources and estimated stored triangles |
+| PNG / JPEG / WebP | Dimensions, disk size and approximate RGBA8 memory |
+| Source and asset sizes | Largest files and configurable size warnings |
+| Optional runtime probe | Frame cadence, slow frames and supported JS heap / renderer information |
 
-## Runtime probe
+## CLI and budgets
 
-Copy `src/probe.mjs` into your project and import it from your existing game code. With your Three.js renderer already initialized:
+```sh
+node src/cli.mjs /path/to/game --out ./gamedoctor-report
+node src/cli.mjs /path/to/game --model-mb 8 --texture-side 2048 --triangles 100000
+```
+
+Use `--fail-on error` or `--fail-on warning` in CI. Exit codes: 0 for completion without matching findings, 1 for command failure, 2 for matching findings. Run `node src/cli.mjs --help` for all options.
+
+## Runtime measurements
+
+Import the optional [browser probe](src/probe.mjs) into a running game and call it from a developer menu after the scene loads:
 
 ```js
 import { measureGame, downloadMeasurement } from './probe.mjs';
 
-// Call from a button or developer menu after the scene has loaded.
 async function diagnose() {
   const result = await measureGame({ seconds: 15, renderer });
-  console.log(result);
   downloadMeasurement(result);
 }
 ```
 
-Keep playing with the game tab visible during the sample. Browser frame cadence includes display refresh limits; it is not GPU execution time. JS heap data is optional, browser-dependent, and **not total RAM or GPU memory**. Renderer counters are sampled snapshots. The renderer argument is optional.
+The Three.js renderer is optional. Keep the game tab visible while measuring. Import the exported JSON into the browser demo, or pass it to the CLI:
 
-Merge the saved measurement into the local report:
-
-```bash
-node src/cli.mjs ./my-game --runtime ./gamedoctor-runtime.json --out ./gamedoctor-report
+```sh
+node src/cli.mjs /path/to/game --runtime ./gamedoctor-runtime.json
 ```
 
-Try the animated canvas example from the project root with `python3 -m http.server 8080`, then open `http://localhost:8080/examples/runtime-demo.html`. Python is only needed for this optional demonstration; the scanner itself uses Node.js alone.
+Frame cadence is not GPU execution time. JS heap statistics are optional and do not measure total process or GPU memory. The runtime probe has automated timing tests; real-device validation and user feedback are welcome.
 
-## Limitations
+## Known limitations
 
-The source detector is a heuristic, not a JavaScript parser, package resolver or complete glTF validator. Bundler aliases, generated URLs, lazy assets and public-root conventions can lead to false positives or missed paths. Triangle counts represent stored geometry rather than instances rendered in a frame. Image dimensions are parsed from supported headers, not decoded pixels; RGBA8 estimates do not include mipmaps, duplicate copies or compression. Symlinks and common dependency/cache folders are skipped. Large source files and scan limits are reported. Use the results as review leads; measure on real hardware.
+- Asset paths are detected heuristically. Bundlers, aliases, public folders and dynamically generated URLs can produce false positives or missed references.
+- glTF estimates describe stored geometry, not mesh instances or actual draw calls. This is not a complete glTF validator.
+- Texture sizes come from headers. RGBA8 estimates exclude mipmaps, GPU compression and duplicate copies.
+- Symlinks and common cache/dependency folders are skipped. Large source files can be skipped and reported.
+- The browser's individual-file picker does not preserve folder paths, so reference checks require the full-folder picker.
 
-## Sample report
+## Contributing
 
-The repository includes a synthetic fixture with intentional issues. Generate a report with:
+Reproducible bugs are particularly useful. If you find one, attach a minimal example or a sanitized report to a [GitHub issue](https://github.com/refonzy/gamedoctor/issues/new/choose). Please don't post proprietary project files.
 
-```bash
-node src/cli.mjs examples/audit-fixture --out ./gamedoctor-report
-```
+Run tests locally:
 
-## Development
-
-```bash
+```sh
 npm test
 ```
 
-Tests include malformed GLB, missing resources, path casing, skipped symlinks, image headers, safe HTML output, timing statistics, simulated browser timing and CLI outputs/exit codes. No npm dependencies are needed. The workflow runs the tests on push and pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Feedback on the scanner's path handling and support for more asset formats is welcome. AI coding assistance was used to build the initial implementation; contributions and reported behavior are reviewed on their merits.
 
-## License and contributions
-
-MIT. Please report reproducible issues with a small fixture, Node version, expected behavior and actual output. Remove private paths, secrets and proprietary game files before posting reports. Useful contributions include robust bundler resolution, texture-header support, more asset format inspection, and additional automated tests.
-
-This is an initial release candidate.
+MIT licensed.
