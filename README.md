@@ -6,7 +6,7 @@
 
 A small tool for inspecting Three.js and WebGL game projects before you ship them. Find missing asset paths, expensive geometry and oversized textures without uploading your project.
 
-**[Open the browser demo →](https://refonzy.github.io/gamedoctor/)** · [Download v0.1.0](https://github.com/refonzy/gamedoctor/releases/latest) · [Issues](https://github.com/refonzy/gamedoctor/issues)
+**[Open the browser demo →](https://gamedoctor-demo.caringbluebell10.chatgpt.site)** · [Download v0.1.0](https://github.com/refonzy/gamedoctor/releases/latest) · [Issues](https://github.com/refonzy/gamedoctor/issues)
 
 ## Try it
 
